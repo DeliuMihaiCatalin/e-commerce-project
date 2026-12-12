@@ -34,10 +34,12 @@ public record UserDto(int Id, string Email, string FullName, string Role, string
 public record AuthResponse(string Token, DateTime ExpiresAt, UserDto User);
 
 // ---------- admin: stock (A7) ----------
-public record AdminProductDto(int Id, string Name, string Brand, string Category, decimal Price, int StockQuantity, bool IsActive);
-
+// (AdminProductDto and the other admin DTOs are in AdminDtos.cs)
 public class SetStockRequest
 {
     [Range(0, 100000, ErrorMessage = "Stock must be between 0 and 100000.")]
     public int Quantity { get; set; }
+
+    [StringLength(200)]
+    public string? Reason { get; set; }
 }

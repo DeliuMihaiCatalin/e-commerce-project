@@ -99,6 +99,23 @@ namespace GunSlop.Models
         public int UnitPriceCents { get; set; }
     }
 
+    /// <summary>One line of the stock log: every change of Products.StockQuantity (sale, delivery, correction...).</summary>
+    public class StockMovement
+    {
+        public int Id { get; set; }
+        public int ProductId { get; set; }
+        public Product Product { get; set; } = null!;
+        /// <summary>Positive = stock added, negative = stock removed.</summary>
+        public int Delta { get; set; }
+        /// <summary>Stock of the product right after this change.</summary>
+        public int NewQuantity { get; set; }
+        public string Reason { get; set; } = "";
+        /// <summary>The admin who made the change (null = the system, e.g. a paid order).</summary>
+        public int? UserId { get; set; }
+        public int? OrderId { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+
     public enum PaymentStatus { Pending, Succeeded, Failed }
 
     public class Payment
@@ -141,6 +158,7 @@ namespace GunSlop.Data
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<Review> Reviews => Set<Review>();
+        public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
         protected override void OnModelCreating(ModelBuilder b)
         {
@@ -240,6 +258,17 @@ namespace GunSlop.Data
                 e.HasOne(x => x.Order).WithMany(o => o.Payments)
                  .HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
                 e.ToTable(t => t.HasCheckConstraint("CK_Payments_Status", "Status IN ('Pending', 'Succeeded', 'Failed')"));
+            });
+
+            // ---------- StockMovements (stock log) ----------
+            // An older gunslop.db gets this table from SeedData.Initialize (CREATE TABLE IF NOT EXISTS), keep both in sync.
+            b.Entity<StockMovement>(e =>
+            {
+                e.Property(x => x.Reason).IsRequired();
+                e.Property(x => x.CreatedAt).HasDefaultValueSql("datetime('now')");
+                e.HasOne(x => x.Product).WithMany()
+                 .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(x => x.ProductId).HasDatabaseName("IX_StockMovements_Product");
             });
 
             // ---------- Reviews ----------

@@ -1,5 +1,6 @@
 using GunSlop.Models;
 using GunSlop.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace GunSlop.Data;
 
@@ -15,6 +16,22 @@ public static class SeedData
     public static void Initialize(AppDbContext db)
     {
         db.Database.EnsureCreated();
+
+        // EnsureCreated does not add tables to a database that already exists, so the stock log table is created
+        // here if it is missing. Existing data (users, orders...) is kept.
+        db.Database.ExecuteSqlRaw(@"
+            CREATE TABLE IF NOT EXISTS StockMovements (
+                Id INTEGER NOT NULL CONSTRAINT PK_StockMovements PRIMARY KEY AUTOINCREMENT,
+                ProductId INTEGER NOT NULL,
+                Delta INTEGER NOT NULL,
+                NewQuantity INTEGER NOT NULL,
+                Reason TEXT NOT NULL,
+                UserId INTEGER NULL,
+                OrderId INTEGER NULL,
+                CreatedAt TEXT NOT NULL DEFAULT (datetime('now')),
+                CONSTRAINT FK_StockMovements_Products_ProductId FOREIGN KEY (ProductId) REFERENCES Products (Id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS IX_StockMovements_Product ON StockMovements (ProductId);");
 
         // A database made before accounts existed still has placeholder hashes: give the demo users real ones.
         foreach (var u in db.Users.Where(w => w.PasswordHash == "REPLACE_WITH_HASH").ToList())

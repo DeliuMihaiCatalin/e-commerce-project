@@ -3,8 +3,8 @@ wwwroot\admin.js
 wwwroot\app.js
 wwwroot\index.html
 wwwroot\style.css
-E:\Facultate\EC\GunSlop4\wwwroot\admin.html
-E:\Facultate\EC\GunSlop4\wwwroot\admin.js
-E:\Facultate\EC\GunSlop4\wwwroot\app.js
-E:\Facultate\EC\GunSlop4\wwwroot\index.html
-E:\Facultate\EC\GunSlop4\wwwroot\style.css
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\admin.html
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\admin.js
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\app.js
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\index.html
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\style.css
