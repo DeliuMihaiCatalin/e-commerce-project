@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gun Slop – Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/">GUN SLOP</a>
+    <div class="bar">
+      <span class="admin-title">ADMIN PANEL</span>
+      <span class="sp"></span>
+      <a class="pill" href="/">Shop</a>
+    </div>
+  </header>
+
+  <main class="admin">
+    <div id="denied" class="notice" hidden></div>
+
+    <section id="stock" hidden>
+      <div class="admin-bar">
+        <h1>STOCK</h1>
+        <span class="sp"></span>
+        <label class="inline"><input id="lowOnly" type="checkbox"> low or out of stock only</label>
+        <input id="filter" type="search" placeholder="search products...">
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="hint">Stock is decreased automatically when an order is paid. Here the admin sets the quantity directly (for example after a delivery). The server checks the Admin role on every request.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="admin.js"></script>
+</body>
+</html>

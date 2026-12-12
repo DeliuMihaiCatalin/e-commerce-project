@@ -3,50 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gun Slop – Catalog</title>
+  <title>Gun Slop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>GUN SLOP</h1>
-    <form id="searchForm" role="search">
-      <input id="q" type="search" placeholder="Search name, brand, caliber…" autocomplete="off">
-      <button type="submit">Search</button>
-    </form>
-    <button id="cartBtn" type="button">🛒 Cart <span id="cartCount" class="badge">0</span></button>
+  <header class="top">
+    <a class="logo" href="/">GUN SLOP</a>
+    <div class="bar">
+      <input id="q" type="search" placeholder="search..." autocomplete="off" aria-label="Search products">
+      <nav class="nav" id="nav" aria-label="Categories">
+        <button type="button" data-cat="" class="active">Popular</button>
+        <button type="button" data-cat="Pistols">Pistols</button>
+        <button type="button" data-cat="Rifles">Rifles</button>
+        <button type="button" data-cat="Shotguns">Shotguns</button>
+      </nav>
+      <span class="sp"></span>
+      <button id="cartBtn" type="button" class="pill">Cart <span id="cartCount">0</span></button>
+      <a id="adminLink" class="pill" href="admin.html" hidden>Admin</a>
+      <button id="loginBtn" type="button" class="pill">Login</button>
+    </div>
   </header>
 
   <main>
-    <aside class="filters">
-      <h2>Filters</h2>
-      <label>Category
-        <select id="category"><option value="">All</option></select>
-      </label>
-      <label>Brand
-        <select id="brand"><option value="">All</option></select>
-      </label>
-      <label>Caliber
-        <select id="caliber"><option value="">All</option></select>
-      </label>
-      <label>Min price
-        <input id="minPrice" type="number" min="0" step="1" placeholder="0">
-      </label>
-      <label>Max price
-        <input id="maxPrice" type="number" min="0" step="1" placeholder="any">
-      </label>
-      <label class="check"><input id="inStockOnly" type="checkbox"> In stock only</label>
-      <button id="reset" type="button">Reset filters</button>
+    <aside class="filters" aria-label="Filters">
+      <h2>FILTERS</h2>
+      <fieldset>
+        <legend>price range</legend>
+        <label><input type="checkbox" name="price" value="100-250"> 100-250</label>
+        <label><input type="checkbox" name="price" value="250-500"> 250-500</label>
+        <label><input type="checkbox" name="price" value="500-1000"> 500-1000</label>
+      </fieldset>
+      <fieldset>
+        <legend>ammo</legend>
+        <div id="calibers"></div>
+      </fieldset>
     </aside>
 
     <section class="results">
       <div class="toolbar">
         <span id="count"></span>
-        <label>Sort
+        <span class="sp"></span>
+        <label class="inline"><input id="inStockOnly" type="checkbox"> in stock only</label>
+        <label class="inline">sort
           <select id="sort">
-            <option value="name">Name</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
-            <option value="newest">Newest</option>
+            <option value="name">name</option>
+            <option value="price_asc">price: low to high</option>
+            <option value="price_desc">price: high to low</option>
+            <option value="newest">newest</option>
           </select>
         </label>
       </div>
@@ -57,6 +63,7 @@
 
   <dialog id="detail"></dialog>
   <dialog id="cart"></dialog>
+  <dialog id="auth"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <footer>Fictional shop for a school project. Sandbox payments only. Buyers must hold a valid firearms licence.</footer>
