@@ -20,6 +20,7 @@ button, input, select { font: inherit; }
 @media (min-width: 1180px) { .bar { flex-wrap: nowrap; } }
 .bar input[type=search] { width: 220px; max-width: 100%; padding: 6px 8px; border: 0; background: #fff; font-size: 1rem; }
 .nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.nav[hidden] { display: none; }
 .nav button, .pill { background: var(--lime); color: var(--ink); border: 0; cursor: pointer;
                      font-family: var(--brush); text-transform: uppercase; letter-spacing: .5px; }
 .nav button { padding: 16px 10px; font-size: 1rem; min-width: 77px; }
@@ -99,6 +100,17 @@ footer { text-align: center; color: #666; font-size: .8rem; padding: 1.5rem 1rem
 #auth form input { display: block; width: 100%; margin-top: 3px; padding: 8px; border: 0; background: #fff; font-size: 1rem; }
 .auth-error { color: #b00000; font-weight: 700; min-height: 1.2em; margin: 4px 0; }
 
+/* ---------- checkout ---------- */
+#checkout form h3 { font-family: var(--brush); font-weight: 400; margin: 16px 0 6px; }
+#checkout form label { display: block; margin-bottom: 10px; font-size: .9rem; }
+#checkout form input[type=text], #checkout form input:not([type=checkbox]) { display: block; width: 100%; margin-top: 3px; padding: 8px; border: 0; background: #fff; font-size: 1rem; }
+#checkout .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#checkout label.check { display: flex; gap: 8px; align-items: flex-start; }
+#checkout label.check input { width: auto; margin: 3px 0 0; accent-color: #000; }
+.summary > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.summary .cart-sub { margin-top: 8px; border-top: 2px solid rgba(0,0,0,.2); padding-top: 8px; }
+.btn:disabled { opacity: .5; cursor: wait; }
+
 /* ---------- admin ---------- */
 a.pill { text-decoration: none; display: inline-block; }
 a.pill[hidden] { display: none; }
@@ -114,6 +126,38 @@ main.admin { display: block; max-width: 1100px; padding: 40px 44px; }
 .admin-table input[type=number] { width: 90px; padding: 5px 6px; border: 1px solid #aaa; }
 .chip.low { background: var(--amber); }
 .hint { color: #555; font-size: .85rem; margin-top: 14px; }
+
+/* admin: tabs, tiles, forms in dialogs, order status */
+.admin-bar select { padding: 4px 6px; border: 1px solid #aaa; background: #fff; }
+.admin-bar .btn { white-space: nowrap; }
+h2.sub, h3.sub { font-family: var(--brush); font-weight: 400; margin: 22px 0 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 8px; }
+.tile { background: var(--lime); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.tile b { font-size: 1.7rem; font-weight: 400; font-family: var(--brush); }
+.tile span { font-size: .85rem; color: #222; }
+.tile.hot { background: var(--amber); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.row-actions { white-space: nowrap; }
+.row-actions .btn { padding: 6px 10px; margin-right: 4px; }
+tr.is-hidden td { color: #888; }
+.admin-table.small td { padding: 4px 8px; font-size: .85rem; }
+.plus { color: #0a6b00; font-weight: 700; }
+.minus { color: #b00000; font-weight: 700; }
+.chip.st-Pending { background: var(--amber); }
+.chip.st-Paid { background: #fff; outline: 2px solid var(--ink); outline-offset: -2px; }
+.chip.st-Shipped { background: var(--lime); }
+.chip.st-Cancelled { background: #f00; color: #fff; }
+.admin-table .chip { border: 0; }
+#pdlg form label, #sdlg form label { display: block; margin-bottom: 10px; font-size: .9rem; }
+#pdlg form input:not([type=checkbox]), #pdlg form select, #pdlg form textarea,
+#sdlg form input { display: block; width: 100%; margin-top: 3px; padding: 8px; border: 0; background: #fff; font-size: 1rem; font-family: inherit; }
+#pdlg .two, #sdlg .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#pdlg label.check { display: flex; gap: 8px; align-items: center; }
+#pdlg label.check input { width: auto; margin: 0; accent-color: #000; }
+#odlg .summary, #sdlg .summary { margin: 8px 0; }
+#sdlg .btn, #pdlg .btn { margin-top: 2px; }
+#odlg, #sdlg, #pdlg { max-height: 92vh; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } main.admin { padding: 24px 12px; } .admin-table { font-size: .9rem; } }
 
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {

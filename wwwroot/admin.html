@@ -14,6 +14,12 @@
     <a class="logo" href="/">GUN SLOP</a>
     <div class="bar">
       <span class="admin-title">ADMIN PANEL</span>
+      <nav class="nav" id="tabs" aria-label="Admin sections" hidden>
+        <button type="button" data-tab="dashboard" class="active">Dashboard</button>
+        <button type="button" data-tab="products">Products</button>
+        <button type="button" data-tab="orders">Orders</button>
+        <button type="button" data-tab="log">Stock log</button>
+      </nav>
       <span class="sp"></span>
       <a class="pill" href="/">Shop</a>
     </div>
@@ -22,21 +28,77 @@
   <main class="admin">
     <div id="denied" class="notice" hidden></div>
 
-    <section id="stock" hidden>
+    <!-- ===== dashboard ===== -->
+    <section id="tab-dashboard" hidden>
+      <div class="admin-bar"><h1>DASHBOARD</h1></div>
+      <div id="tiles" class="tiles"></div>
+      <div class="two-col">
+        <div>
+          <h2 class="sub">Low or out of stock</h2>
+          <table class="admin-table"><tbody id="lowRows"></tbody></table>
+        </div>
+        <div>
+          <h2 class="sub">Latest orders</h2>
+          <table class="admin-table"><tbody id="recentRows"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== products + stock ===== -->
+    <section id="tab-products" hidden>
       <div class="admin-bar">
-        <h1>STOCK</h1>
+        <h1>PRODUCTS &amp; STOCK</h1>
         <span class="sp"></span>
         <label class="inline"><input id="lowOnly" type="checkbox"> low or out of stock only</label>
+        <label class="inline"><input id="hiddenOnly" type="checkbox"> hidden only</label>
         <input id="filter" type="search" placeholder="search products...">
+        <button id="newProduct" class="btn" type="button">+ NEW PRODUCT</button>
       </div>
       <table class="admin-table">
         <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Stock is decreased automatically when an order is paid. Here the admin sets the quantity directly (for example after a delivery). The server checks the Admin role on every request.</p>
+      <p class="hint">Stock is decreased automatically when an order is paid. Use <b>Stock</b> to add a delivery or correct a count; every change is written to the stock log.
+        A product that was ordered can only be hidden, not deleted. The server checks the Admin role on every request.</p>
+    </section>
+
+    <!-- ===== orders ===== -->
+    <section id="tab-orders" hidden>
+      <div class="admin-bar">
+        <h1>ORDERS</h1>
+        <span class="sp"></span>
+        <label class="inline">status
+          <select id="orderStatus">
+            <option value="">all</option>
+            <option>Pending</option><option>Paid</option><option>Shipped</option><option>Cancelled</option>
+          </select>
+        </label>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>#</th><th>Date</th><th>Customer</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <tbody id="orderRows"></tbody>
+      </table>
+      <p class="hint">Flow: Pending → Paid (the customer pays) → Shipped (you). Only an unpaid order can be cancelled; refunds are not part of the sandbox payment.</p>
+    </section>
+
+    <!-- ===== stock log ===== -->
+    <section id="tab-log" hidden>
+      <div class="admin-bar">
+        <h1>STOCK LOG</h1>
+        <span class="sp"></span>
+        <span id="logScope" class="hint"></span>
+        <button id="logAll" class="btn plain" type="button" hidden>Show all products</button>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>When</th><th>Product</th><th>Change</th><th>New stock</th><th>Reason</th><th>By</th></tr></thead>
+        <tbody id="logRows"></tbody>
+      </table>
     </section>
   </main>
 
+  <dialog id="pdlg"></dialog>
+  <dialog id="sdlg"></dialog>
+  <dialog id="odlg"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="admin.js"></script>
 </body>

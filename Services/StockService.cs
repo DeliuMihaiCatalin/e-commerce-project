@@ -45,6 +45,12 @@ public class StockService
                 await tx.RollbackAsync();      // order stays Pending, no stock was changed
                 return StockOutcome.NotEnoughStock;
             }
+
+            // 3. Stock log line, in the same transaction (the stock after the change is read by the database itself).
+            var delta = -line.Quantity;
+            var reason = $"Sold (order #{orderId})";
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO StockMovements (ProductId, Delta, NewQuantity, Reason, OrderId) SELECT Id, {delta}, StockQuantity, {reason}, {orderId} FROM Products WHERE Id = {line.ProductId}");
         }
 
         await tx.CommitAsync();

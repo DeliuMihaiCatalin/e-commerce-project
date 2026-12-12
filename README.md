@@ -61,3 +61,43 @@ the user id is read from the token, never from the request.
   (`StockQuantity >= qty` is checked in the same SQL statement, plus the CHECK constraint). The payment webhook (A6)
   will call it; until checkout exists nothing calls it yet.
 - The cart already refuses out-of-stock products and quantities above the stock.
+
+## Checkout (week 5/6, A5)
+Two steps, both need the login token; the user id is read from the token.
+| Endpoint | Purpose |
+|---|---|
+| POST /api/checkout `{shippingName, shippingAddress, shippingCity, shippingCountry, licenceConfirmed}` | turns the cart into a **Pending** order (prices copied into OrderItems) with a Pending Payment; the cart is kept |
+| POST /api/orders/{id}/pay `{cardNumber}` | sandbox payment: order -> Paid and stock decreased in one transaction (`StockService`), payment Succeeded, cart emptied |
+| GET /api/orders, GET /api/orders/{id} | the logged-in user's orders |
+
+- Server re-checks stock, active products and the licence confirmation (needed when the cart has licensed items).
+- A new checkout cancels the user's older unpaid order. A declined card leaves the order Pending.
+- Sandbox card: only `4242 4242 4242 4242` succeeds, `4000 0000 0000 0002` is declined, any other number is refused,
+  so a real card number is never accepted. Card data is not stored.
+- With real Stripe, `/pay` is replaced by the `payment_intent.succeeded` webhook, which calls the same
+  `StockService.MarkPaidAndDecreaseStockAsync`. `Payment.StripePaymentIntentId` already exists for that.
+
+## Admin panel (`/admin.html`, Admin role only)
+Tabs: **Dashboard** (revenue, units sold, orders by status, low / out of stock, latest orders), **Products** (create, edit,
+hide / show, delete, stock), **Orders** (filter by status, details, ship / cancel), **Stock log**.
+Every endpoint is `[Authorize(Roles = "Admin")]`: no token = 401, Customer = 403.
+| Endpoint | Purpose |
+|---|---|
+| GET /api/admin/dashboard | numbers for the dashboard |
+| GET /api/admin/products | all products (also hidden) |
+| POST /api/admin/products | create a product (the starting stock is written to the stock log) |
+| PUT /api/admin/products/{id} | change details (never the stock, so the log stays complete) |
+| PUT /api/admin/products/{id}/active `{isActive}` | hide / show in the shop |
+| DELETE /api/admin/products/{id} | delete; refused (409) when the product is in an order, hide it instead |
+| POST /api/admin/products/{id}/stock/adjust `{delta, reason?}` | add / remove stock; never below zero; safe while orders are paid |
+| PUT /api/admin/products/{id}/stock `{quantity, reason?}` | set the exact number |
+| GET /api/admin/orders?status= , POST /api/admin/orders/{id}/ship , POST /api/admin/orders/{id}/cancel | order handling |
+| GET /api/admin/stock-movements?productId=&take= | the stock log |
+
+- Order flow: Pending -> Paid (customer) -> Shipped (admin). Only a Pending order can be cancelled; a Paid one cannot,
+  because the sandbox payment has no refunds. Status changes are one conditional UPDATE each, so a double click or a
+  click at the same moment as a payment cannot skip a step.
+- **Stock log** (`StockMovements` table): every change is recorded with the change, the new quantity, a reason, who did it
+  and the order number for sales. `StockService` writes the sale lines in the same transaction as the stock decrease.
+- The `StockMovements` table is created automatically at start (`CREATE TABLE IF NOT EXISTS` in `SeedData`), so an
+  existing `gunslop.db` keeps its data and does NOT need to be deleted.

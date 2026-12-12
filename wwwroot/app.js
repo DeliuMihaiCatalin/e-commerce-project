@@ -192,7 +192,7 @@ function renderAuth(mode, message = '') {
       ${reg ? `<label>Licence number (optional)<input name="licenceNumber" maxlength="50"></label>
                <label>Licence country (optional)<input name="licenceCountry" maxlength="56"></label>` : ''}
       <p id="authError" class="auth-error" role="alert"></p>
-      ${reg ? '' : '<p class="notice">Demo account: customer@gunslop.test / Customer123!</p>'}
+      ${reg ? '' : '<p class="notice">Demo account: customer@gunslop.test / Customer123!<br>Demo admin: admin@gunslop.test / Admin123!</p>'}
       <div class="actions">
         <button type="button" class="btn plain" data-close>Cancel</button>
         <button type="submit" class="btn">${reg ? 'Create account' : 'Log in'}</button>
@@ -321,7 +321,7 @@ function renderCart() {
     <div class="actions">
       <button class="btn danger" data-clear>Empty cart</button>
       <button class="btn plain" data-close>Continue shopping</button>
-      <button class="btn" disabled title="Coming in week 5">Checkout (soon)</button>
+      <button class="btn" data-checkout>Checkout</button>
     </div>`;
 }
 
@@ -332,6 +332,7 @@ $('cartBtn').addEventListener('click', () => {
 $('cart').addEventListener('click', e => {
   if (e.target === $('cart') || e.target.closest('[data-close]')) { $('cart').close(); return; }
   if (e.target.closest('[data-clear]')) { clearCart(); return; }
+  if (e.target.closest('[data-checkout]')) { $('cart').close(); openCheckout(); return; }
   const line = e.target.closest('.line');
   if (!line) return;
   const pid = Number(line.dataset.pid);
@@ -340,6 +341,118 @@ $('cart').addEventListener('click', e => {
   if (e.target.closest('[data-inc]')) setQuantity(pid, item.quantity + 1);
   else if (e.target.closest('[data-dec]')) setQuantity(pid, item.quantity - 1);
   else if (e.target.closest('[data-remove]')) removeItem(pid);
+});
+
+// ================= CHECKOUT =================
+// Step 1: POST /api/checkout makes a Pending order from the cart. Step 2: POST /api/orders/{id}/pay pays it.
+// Sandbox payment: only the Stripe test card 4242 4242 4242 4242 works (4000 0000 0000 0002 is declined).
+async function orderFetch(path, method = 'GET', body) {
+  if (!session) throw new Error('Please log in first.');
+  const res = await fetch('/api' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.token },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 401) {
+    logout();
+    $('checkout').close();
+    openAuth('login', 'Your session has expired. Please log in again.');
+    throw new Error('Please log in again.');
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(errorText(data, 'Something went wrong with the order.'));
+  return data;
+}
+
+function openCheckout() {
+  if (!session) { openAuth('login', 'Please log in to check out.'); return; }
+  if (cart.items.length === 0) { toast('Your cart is empty', true); return; }
+  renderCheckout();
+  $('checkout').showModal();
+}
+
+function renderCheckout() {
+  const d = $('checkout');
+  d.innerHTML = `
+    <h2>Checkout</h2>
+    <div class="summary">
+      ${cart.items.map(i => `<div><span>${i.quantity} × ${esc(i.name)}</span><span>${money(i.lineTotal)}</span></div>`).join('')}
+      <div class="cart-sub"><span>Total</span><b>${money(cart.subtotal)}</b></div>
+    </div>
+    <form id="checkoutForm" novalidate>
+      <h3>Shipping</h3>
+      <label>Full name<input name="shippingName" autocomplete="name" required maxlength="100" value="${esc(session.user.fullName)}"></label>
+      <label>Address<input name="shippingAddress" autocomplete="street-address" required maxlength="200"></label>
+      <div class="two">
+        <label>City<input name="shippingCity" autocomplete="address-level2" required maxlength="100"></label>
+        <label>Country<input name="shippingCountry" autocomplete="country-name" required maxlength="56" value="${esc(session.user.licenceCountry || '')}"></label>
+      </div>
+      ${cart.requiresLicence ? `<label class="check"><input type="checkbox" name="licenceConfirmed">
+        I confirm that I hold a valid firearms licence${session.user.licenceNumber ? ' (' + esc(session.user.licenceNumber) + ')' : ''}.</label>` : ''}
+      <h3>Payment (sandbox)</h3>
+      <p class="notice">Test mode, no real money. Use card <b>4242 4242 4242 4242</b>, any future date, any CVC.
+        <small>(4000 0000 0000 0002 is declined.)</small></p>
+      <label>Card number<input name="cardNumber" inputmode="numeric" autocomplete="off" required maxlength="23" placeholder="4242 4242 4242 4242"></label>
+      <div class="two">
+        <label>Expiry (MM/YY)<input name="expiry" autocomplete="off" required maxlength="5" placeholder="12/30"></label>
+        <label>CVC<input name="cvc" inputmode="numeric" autocomplete="off" required maxlength="4" placeholder="123"></label>
+      </div>
+      <p id="checkoutError" class="auth-error" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn plain" data-close>Back</button>
+        <button type="submit" class="btn" id="payBtn">Pay ${money(cart.subtotal)}</button>
+      </div>
+    </form>`;
+}
+
+function renderConfirmation(order) {
+  $('checkout').innerHTML = `
+    <h2>Thank you! Order #${order.id}</h2>
+    <p>Your payment was received (sandbox). Status: <b>${esc(order.status)}</b>.</p>
+    <div class="summary">
+      ${order.items.map(i => `<div><span>${i.quantity} × ${esc(i.name)}</span><span>${money(i.lineTotal)}</span></div>`).join('')}
+      <div class="cart-sub"><span>Total</span><b>${money(order.total)}</b></div>
+    </div>
+    <p>Shipping to:<br>${esc(order.shippingName)}<br>${esc(order.shippingAddress)}<br>${esc(order.shippingCity)}, ${esc(order.shippingCountry)}</p>
+    <div class="actions"><button class="btn" data-close>Continue shopping</button></div>`;
+}
+
+$('checkout').addEventListener('click', e => {
+  if (e.target === $('checkout') || e.target.closest('[data-close]')) $('checkout').close();
+});
+
+$('checkout').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  const err = $('checkoutError');
+  err.textContent = '';
+
+  for (const k of ['shippingName', 'shippingAddress', 'shippingCity', 'shippingCountry'])
+    if (!String(f[k] || '').trim()) { err.textContent = 'Please fill in all shipping fields.'; return; }
+  if (cart.requiresLicence && !f.licenceConfirmed) { err.textContent = 'Please confirm that you hold a valid firearms licence.'; return; }
+  if (!/^\d{13,19}$/.test(String(f.cardNumber || '').replace(/\s+/g, ''))) { err.textContent = 'Please enter a valid card number.'; return; }
+  const m = /^(\d{2})\/(\d{2})$/.exec(String(f.expiry || '').trim());
+  if (!m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1], 1) <= new Date()) { err.textContent = 'Please enter a valid expiry date (MM/YY).'; return; }
+  if (!/^\d{3,4}$/.test(String(f.cvc || '').trim())) { err.textContent = 'Please enter the 3 or 4 digit CVC.'; return; }
+
+  const btn = $('payBtn');
+  btn.disabled = true;
+  try {
+    const order = await orderFetch('/checkout', 'POST', {
+      shippingName: f.shippingName, shippingAddress: f.shippingAddress,
+      shippingCity: f.shippingCity, shippingCountry: f.shippingCountry,
+      licenceConfirmed: !!f.licenceConfirmed
+    });
+    // only the card number is sent, and the server never stores it; expiry and CVC stay in this form
+    const paid = await orderFetch(`/orders/${order.id}/pay`, 'POST', { cardNumber: f.cardNumber });
+    setCart({ items: [], itemCount: 0, subtotal: 0, requiresLicence: false });
+    renderConfirmation(paid);
+    loadProducts();            // stock changed
+  } catch (ex) {
+    if (!ex.message.startsWith('Please log in')) err.textContent = ex.message;
+    btn.disabled = false;
+    loadCart();                // the cart may have changed (e.g. sold out)
+  }
 });
 
 saveSession(readSession());
