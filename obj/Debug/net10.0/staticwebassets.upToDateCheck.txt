@@ -1,0 +1,10 @@
+wwwroot\admin.html
+wwwroot\admin.js
+wwwroot\app.js
+wwwroot\index.html
+wwwroot\style.css
+E:\Facultate\EC\GunSlop4\wwwroot\admin.html
+E:\Facultate\EC\GunSlop4\wwwroot\admin.js
+E:\Facultate\EC\GunSlop4\wwwroot\app.js
+E:\Facultate\EC\GunSlop4\wwwroot\index.html
+E:\Facultate\EC\GunSlop4\wwwroot\style.css

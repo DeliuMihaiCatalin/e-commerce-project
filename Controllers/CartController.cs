@@ -1,15 +1,17 @@
+using System.Security.Claims;
 using GunSlop.Data;
 using GunSlop.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace GunSlop.Controllers;
 
 /// <summary>
-/// Cart of the current user (one row per product in CartItems).
-/// TODO (week 4): replace CurrentUserId() with the id of the logged-in user (from the auth token)
-/// and add [Authorize]. Until accounts exist, everyone shares the seeded demo user.
+/// Cart of the logged-in user (one row per product in CartItems).
+/// The user id always comes from the JWT, never from the request, so nobody can touch another user's cart.
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/cart")]
 public class CartController : ControllerBase
@@ -18,7 +20,7 @@ public class CartController : ControllerBase
     public CartController(AppDbContext db) => _db = db;
 
     private Task<int> CurrentUserId() =>
-        _db.Users.Where(u => u.Email == SeedData.DemoEmail).Select(u => u.Id).FirstAsync();
+        Task.FromResult(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
 
     private async Task<List<CartItem>> LoadItems(int userId) =>
         await _db.CartItems.Include(i => i.Product)
