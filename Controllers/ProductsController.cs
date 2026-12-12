@@ -14,7 +14,7 @@ public class ProductsController : ControllerBase
 
     public ProductsController(AppDbContext db) => _db = db;
 
-    // GET /api/products?q=falcon&categoryId=2&brand=Falcon%20Arms&caliber=9mm
+    // GET /api/products?q=falcon&categoryId=2&brand=Falcon%20Arms&caliber=9mm&caliber=.308
     //                  &minPrice=100&maxPrice=900&inStockOnly=true&sort=price_asc&page=1&pageSize=12
     [HttpGet]
     public async Task<ActionResult<PagedResult<ProductDto>>> Get([FromQuery] ProductQuery query)
@@ -58,10 +58,15 @@ public class ProductsController : ControllerBase
             products = products.Where(p => p.Brand == brand);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.Caliber))
+        if (query.Caliber is { Count: > 0 })
         {
-            var caliber = query.Caliber.Trim();
-            products = products.Where(p => p.Caliber == caliber);
+            var calibers = query.Caliber
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Select(c => c.Trim())
+                .ToList();
+
+            if (calibers.Count > 0)
+                products = products.Where(p => calibers.Contains(p.Caliber ?? ""));
         }
 
         if (query.MinPrice.HasValue)
@@ -82,10 +87,10 @@ public class ProductsController : ControllerBase
         // ---- sorting ----
         products = query.Sort?.ToLowerInvariant() switch
         {
-            "price_asc" => products.OrderBy(p => p.PriceCents).ThenBy(p => p.Name),
+            "price_asc"  => products.OrderBy(p => p.PriceCents).ThenBy(p => p.Name),
             "price_desc" => products.OrderByDescending(p => p.PriceCents).ThenBy(p => p.Name),
-            "newest" => products.OrderByDescending(p => p.Id),
-            _ => products.OrderBy(p => p.Name)
+            "newest"     => products.OrderByDescending(p => p.Id),
+            _            => products.OrderBy(p => p.Name)
         };
 
         // ---- paging ----

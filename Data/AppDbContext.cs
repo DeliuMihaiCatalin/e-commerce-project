@@ -127,8 +127,7 @@ namespace GunSlop.Models
 
 namespace GunSlop.Data
 {
-    using Models;
-
+    using GunSlop.Models;
 
     public class AppDbContext : DbContext
     {

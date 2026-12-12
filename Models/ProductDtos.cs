@@ -21,7 +21,8 @@ public class ProductQuery
     /// <summary>A category id. A parent category also matches its sub-categories.</summary>
     public int? CategoryId { get; set; }
     public string? Brand { get; set; }
-    public string? Caliber { get; set; }
+    /// <summary>One or more calibers (repeat the parameter: ?caliber=9mm&amp;caliber=.308).</summary>
+    public List<string>? Caliber { get; set; }
     public decimal? MinPrice { get; set; }
     public decimal? MaxPrice { get; set; }
     public bool InStockOnly { get; set; }

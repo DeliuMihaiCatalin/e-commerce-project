@@ -1,34 +1,40 @@
 using GunSlop.Models;
+using GunSlop.Services;
 
 namespace GunSlop.Data;
 
 /// <summary>Fictional sample data (own text, no real products).</summary>
 public static class SeedData
 {
-    /// <summary>
-    /// The cart uses this user until real login exists (week 4).
-    /// See CartController.CurrentUserId().
-    /// </summary>
-    public const string DemoEmail = "customer@gunslop.test";
+    // Demo accounts for the school project (fictional shop). Change or remove them before any real use.
+    public const string AdminEmail = "admin@gunslop.test";
+    public const string AdminPassword = "Admin123!";
+    public const string CustomerEmail = "customer@gunslop.test";
+    public const string CustomerPassword = "Customer123!";
 
     public static void Initialize(AppDbContext db)
     {
         db.Database.EnsureCreated();
+
+        // A database made before accounts existed still has placeholder hashes: give the demo users real ones.
+        foreach (var u in db.Users.Where(w => w.PasswordHash == "REPLACE_WITH_HASH").ToList())
+            u.PasswordHash = PasswordHasher.Hash(u.Email == AdminEmail ? AdminPassword : CustomerPassword);
+        db.SaveChanges();
+
         if (db.Products.Any()) return;
 
         // ---------- Users ----------
-        // TODO: replace "REPLACE_WITH_HASH" with real password hashes once accounts are built.
         var admin = new User
         {
-            Email = "admin@gunslop.test",
-            PasswordHash = "REPLACE_WITH_HASH",
+            Email = AdminEmail,
+            PasswordHash = PasswordHasher.Hash(AdminPassword),
             FullName = "Store Admin",
             Role = UserRole.Admin
         };
         var customer = new User
         {
-            Email = DemoEmail,
-            PasswordHash = "REPLACE_WITH_HASH",
+            Email = CustomerEmail,
+            PasswordHash = PasswordHasher.Hash(CustomerPassword),
             FullName = "Test Customer",
             Role = UserRole.Customer,
             LicenceNumber = "LIC-0001",
