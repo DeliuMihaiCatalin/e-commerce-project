@@ -1,40 +1,34 @@
 const $ = id => document.getElementById(id);
-const state = { page: 1, pageSize: 12 };
+const state = { page: 1, pageSize: 9, category: '' };   // category = name shown in the top menu
+const categoryIds = {};                                  // name -> id, filled from /api/products/filters
 
-const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const money = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n) + ' $';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ================= CATALOG =================
 async function loadFilters() {
   const res = await fetch('/api/products/filters');
+  if (!res.ok) return;
   const f = await res.json();
-  const parents = f.categories.filter(c => c.parentId == null);
-  for (const parent of parents) {
-    $('category').appendChild(new Option(parent.name, parent.id));
-    for (const child of f.categories.filter(c => c.parentId === parent.id))
-      $('category').appendChild(new Option('\u00A0\u00A0— ' + child.name, child.id));
-  }
-  fill($('brand'), f.brands);
-  fill($('caliber'), f.calibers);
-}
-
-function fill(select, values) {
-  for (const v of values) {
-    const o = document.createElement('option');
-    o.value = v; o.textContent = v;
-    select.appendChild(o);
-  }
+  for (const c of f.categories) categoryIds[c.name] = c.id;
+  $('calibers').innerHTML = f.calibers.map(c =>
+    `<label><input type="checkbox" name="caliber" value="${esc(c)}"> ${esc(c)}</label>`).join('');
 }
 
 function buildQuery() {
   const p = new URLSearchParams();
-  const add = (k, v) => { if (v !== '' && v != null) p.set(k, v); };
-  add('q', $('q').value.trim());
-  add('categoryId', $('category').value);
-  add('brand', $('brand').value);
-  add('caliber', $('caliber').value);
-  add('minPrice', $('minPrice').value);
-  add('maxPrice', $('maxPrice').value);
+  const q = $('q').value.trim();
+  if (q) p.set('q', q);
+  if (state.category && categoryIds[state.category]) p.set('categoryId', categoryIds[state.category]);
+
+  const price = document.querySelector('input[name=price]:checked');
+  if (price) {
+    const [min, max] = price.value.split('-');
+    p.set('minPrice', min);
+    p.set('maxPrice', max);
+  }
+  document.querySelectorAll('input[name=caliber]:checked').forEach(c => p.append('caliber', c.value));
   if ($('inStockOnly').checked) p.set('inStockOnly', 'true');
   p.set('sort', $('sort').value);
   p.set('page', state.page);
@@ -45,41 +39,38 @@ function buildQuery() {
 async function loadProducts() {
   const res = await fetch('/api/products?' + buildQuery());
   if (!res.ok) { $('grid').innerHTML = '<p class="empty">Could not load products.</p>'; return; }
-  const data = await res.json();
-  render(data);
+  render(await res.json());
 }
 
 function render(data) {
   $('count').textContent = `${data.totalCount} product${data.totalCount === 1 ? '' : 's'}`;
-  const grid = $('grid');
 
-  if (data.items.length === 0) {
-    grid.innerHTML = '<p class="empty">No products match your search.</p>';
-  } else {
-    grid.innerHTML = data.items.map(p => `
+  $('grid').innerHTML = data.items.length === 0
+    ? '<p class="empty">No products match your search.</p>'
+    : data.items.map(p => `
       <article class="card" data-id="${p.id}">
-        <img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy">
-        <div class="body">
-          <span class="brand">${esc(p.brand)}</span>
-          <span class="name">${esc(p.name)}</span>
-          <span>
-            <span class="tag">${esc(p.category)}</span>
-            ${p.caliber ? `<span class="tag">${esc(p.caliber)}</span>` : ''}
-            <span class="tag ${p.inStock ? 'ok' : 'out'}">${p.inStock ? 'In stock' : 'Out of stock'}</span>
-          </span>
+        <div class="pic"><img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy"></div>
+        <span class="brand">${esc(p.brand)}</span>
+        <span class="name">${esc(p.name)}</span>
+        <div class="chips">
+          ${p.caliber ? `<span class="chip">${esc(p.caliber)}</span>` : ''}
+          <span class="chip ${p.inStock ? '' : 'out'}">${p.inStock ? 'in stock' : 'out of stock'}</span>
+        </div>
+        <div class="buy">
           <span class="price">${money(p.price)}</span>
-          <button class="add" data-add="${p.id}" ${p.inStock ? '' : 'disabled'}>${p.inStock ? 'Add to cart' : 'Out of stock'}</button>
+          <button class="add" data-add="${p.id}" ${p.inStock ? '' : 'disabled'}>ADD</button>
         </div>
       </article>`).join('');
-  }
 
   const totalPages = Math.max(1, data.totalPages);
-  $('pager').innerHTML = `
+  $('pager').innerHTML = totalPages <= 1 ? '' : `
     <button id="prev" ${data.page <= 1 ? 'disabled' : ''}>‹ Prev</button>
-    <span>Page ${data.page} of ${totalPages}</span>
+    <span>${data.page} / ${totalPages}</span>
     <button id="next" ${data.page >= totalPages ? 'disabled' : ''}>Next ›</button>`;
-  $('prev').onclick = () => { state.page--; loadProducts(); window.scrollTo(0, 0); };
-  $('next').onclick = () => { state.page++; loadProducts(); window.scrollTo(0, 0); };
+  if (totalPages > 1) {
+    $('prev').onclick = () => { state.page--; loadProducts(); window.scrollTo(0, 0); };
+    $('next').onclick = () => { state.page++; loadProducts(); window.scrollTo(0, 0); };
+  }
 }
 
 async function showDetail(id) {
@@ -88,17 +79,18 @@ async function showDetail(id) {
   const p = await res.json();
   const d = $('detail');
   d.innerHTML = `
-    <img src="${esc(p.imageUrl)}" alt="${esc(p.name)}">
+    <img class="big" src="${esc(p.imageUrl)}" alt="${esc(p.name)}">
     <h2>${esc(p.name)}</h2>
-    <p><span class="tag">${esc(p.category)}</span>
-       ${p.caliber ? `<span class="tag">${esc(p.caliber)}</span>` : ''}
-       <span class="tag">${esc(p.brand)}</span>
-       <span class="tag ${p.inStock ? 'ok' : 'out'}">${p.inStock ? p.stockQuantity + ' in stock' : 'Out of stock'}</span></p>
+    <p><span class="chip">${esc(p.brand)}</span> <span class="chip">${esc(p.category)}</span>
+       ${p.caliber ? `<span class="chip">${esc(p.caliber)}</span>` : ''}
+       <span class="chip ${p.inStock ? '' : 'out'}">${p.inStock ? p.stockQuantity + ' in stock' : 'out of stock'}</span></p>
     <p>${esc(p.description)}</p>
-    <p class="price" style="font-size:1.4rem;color:var(--accent);font-weight:700">${money(p.price)}</p>
-    ${p.requiresLicence ? '<p class="notice">⚠ A valid firearms licence is required to purchase this item.</p>' : ''}
-    <p><button id="addDetail" ${p.inStock ? '' : 'disabled'}>${p.inStock ? 'Add to cart' : 'Out of stock'}</button>
-       <button id="closeDetail">Close</button></p>`;
+    <p style="font-size:1.5rem;margin:.4rem 0">${money(p.price)}</p>
+    ${p.requiresLicence ? '<p class="notice">⚠ A valid firearms licence is required to buy this item.</p>' : ''}
+    <div class="actions">
+      <button id="closeDetail" class="btn plain">Close</button>
+      <button id="addDetail" class="btn" ${p.inStock ? '' : 'disabled'}>ADD</button>
+    </div>`;
   $('closeDetail').onclick = () => d.close();
   $('addDetail').onclick = () => addToCart(p.id);
   d.showModal();
@@ -107,19 +99,26 @@ async function showDetail(id) {
 // ---- events ----
 function refresh() { state.page = 1; loadProducts(); }
 
-$('searchForm').addEventListener('submit', e => { e.preventDefault(); refresh(); });
-for (const id of ['category', 'brand', 'caliber', 'inStockOnly', 'sort'])
-  $(id).addEventListener('change', refresh);
-for (const id of ['minPrice', 'maxPrice'])
-  $(id).addEventListener('change', refresh);
-
-$('reset').addEventListener('click', () => {
-  $('q').value = '';
-  for (const id of ['category', 'brand', 'caliber', 'minPrice', 'maxPrice']) $(id).value = '';
-  $('inStockOnly').checked = false;
-  $('sort').value = 'name';
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cat]');
+  if (!b) return;
+  state.category = b.dataset.cat;
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('active', x === b));
   refresh();
 });
+
+// price ranges behave like radio buttons (the API takes one min and one max)
+document.querySelectorAll('input[name=price]').forEach(box =>
+  box.addEventListener('change', () => {
+    if (box.checked) document.querySelectorAll('input[name=price]').forEach(o => { if (o !== box) o.checked = false; });
+    refresh();
+  }));
+$('calibers').addEventListener('change', refresh);
+$('inStockOnly').addEventListener('change', refresh);
+$('sort').addEventListener('change', refresh);
+
+let searchTimer;
+$('q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 300); });
 
 $('grid').addEventListener('click', e => {
   const addBtn = e.target.closest('[data-add]');
@@ -129,23 +128,138 @@ $('grid').addEventListener('click', e => {
 });
 $('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
 
-// live search while typing (debounced)
-let t;
-$('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(refresh, 300); });
+// ================= ACCOUNT (login, register, logout) =================
+const SESSION_KEY = 'gunslop.session';
+let session = null;   // { token, expiresAt, user }
+
+function readSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (s && s.token && new Date(s.expiresAt) > new Date()) return s;
+    localStorage.removeItem(SESSION_KEY);
+  } catch { /* storage not available */ }
+  return null;
+}
+function saveSession(s) {
+  session = s;
+  try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+  $('loginBtn').textContent = s ? s.user.fullName.split(' ')[0] : 'Login';
+  $('adminLink').hidden = !(s && s.user.role === 'Admin');
+}
+
+// The API answers with { message } or, for invalid input, with { errors: { Field: [text] } }.
+function errorText(data, fallback) {
+  if (data?.message) return data.message;
+  if (data?.errors) return Object.values(data.errors).flat().join(' ');
+  return fallback;
+}
+
+async function authFetch(path, body) {
+  const res = await fetch('/api/auth/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(errorText(data, 'Could not reach the server.'));
+  return data;
+}
+
+function renderAuth(mode, message = '') {
+  const d = $('auth');
+  if (mode === 'account') {
+    const u = session.user;
+    d.innerHTML = `
+      <h2>Your account</h2>
+      <p><b>${esc(u.fullName)}</b><br>${esc(u.email)}<br><small>${esc(u.role)}${u.licenceNumber ? ' · licence ' + esc(u.licenceNumber) + (u.licenceCountry ? ' (' + esc(u.licenceCountry) + ')' : '') : ''}</small></p>
+      <div class="actions">
+        <button class="btn plain" data-close>Close</button>
+        <button class="btn danger" data-logout>Log out</button>
+      </div>`;
+    return;
+  }
+  const reg = mode === 'register';
+  d.innerHTML = `
+    <div class="tabs">
+      <button type="button" data-mode="login" class="${reg ? '' : 'on'}">Login</button>
+      <button type="button" data-mode="register" class="${reg ? 'on' : ''}">Register</button>
+    </div>
+    <form id="authForm" data-mode="${mode}" novalidate>
+      ${message ? `<p class="notice">${esc(message)}</p>` : ''}
+      ${reg ? '<label>Full name<input name="fullName" autocomplete="name" required maxlength="100"></label>' : ''}
+      <label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label>Password${reg ? ' (at least 8 characters)' : ''}<input name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" required minlength="${reg ? 8 : 1}" maxlength="100"></label>
+      ${reg ? `<label>Licence number (optional)<input name="licenceNumber" maxlength="50"></label>
+               <label>Licence country (optional)<input name="licenceCountry" maxlength="56"></label>` : ''}
+      <p id="authError" class="auth-error" role="alert"></p>
+      ${reg ? '' : '<p class="notice">Demo account: customer@gunslop.test / Customer123!</p>'}
+      <div class="actions">
+        <button type="button" class="btn plain" data-close>Cancel</button>
+        <button type="submit" class="btn">${reg ? 'Create account' : 'Log in'}</button>
+      </div>
+    </form>`;
+}
+
+function openAuth(mode = 'login', message = '') {
+  renderAuth(session ? 'account' : mode, message);
+  if (!$('auth').open) $('auth').showModal();
+}
+
+$('loginBtn').addEventListener('click', () => openAuth('login'));
+
+$('auth').addEventListener('click', e => {
+  if (e.target === $('auth') || e.target.closest('[data-close]')) { $('auth').close(); return; }
+  const tab = e.target.closest('[data-mode]');
+  if (tab && tab.tagName === 'BUTTON') { renderAuth(tab.dataset.mode); return; }
+  if (e.target.closest('[data-logout]')) { logout(); $('auth').close(); toast('Logged out'); }
+});
+
+$('auth').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const reg = form.dataset.mode === 'register';
+  const f = Object.fromEntries(new FormData(form));
+  const err = $('authError');
+  err.textContent = '';
+  if (!f.email || !f.password || (reg && !f.fullName)) { err.textContent = 'Please fill in all required fields.'; return; }
+  if (reg && f.password.length < 8) { err.textContent = 'The password must have at least 8 characters.'; return; }
+  try {
+    const data = await authFetch(reg ? 'register' : 'login', f);
+    saveSession(data);
+    $('auth').close();
+    toast(reg ? 'Account created' : 'Welcome, ' + data.user.fullName.split(' ')[0]);
+    loadCart();
+  } catch (ex) { err.textContent = ex.message; }
+});
+
+function logout() {
+  saveSession(null);
+  setCart({ items: [], itemCount: 0, subtotal: 0, requiresLicence: false });
+}
+
 
 // ================= CART =================
 let cart = { items: [], itemCount: 0, subtotal: 0, requiresLicence: false };
 
 async function cartFetch(path, method = 'GET', body) {
+  if (!session) { openAuth('login', 'Please log in to use the cart.'); throw new Error('Please log in first.'); }
   const res = await fetch('/api/cart' + path, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.token },
     body: body ? JSON.stringify(body) : undefined
   });
+  if (res.status === 401) {                      // token expired or not valid any more
+    logout();
+    openAuth('login', 'Your session has expired. Please log in again.');
+    throw new Error('Please log in again.');
+  }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.message || 'Something went wrong with the cart.');
+  if (!res.ok) throw new Error(errorText(data, 'Something went wrong with the cart.'));
   return data;
 }
+
+// the login dialog already explains these cases
+function toastUnlessLogin(err) { if (!err.message.startsWith('Please log in')) toast(err.message, true); }
 
 let toastTimer;
 function toast(msg, isError = false) {
@@ -162,37 +276,30 @@ function setCart(c) {
   if ($('cart').open) renderCart();
 }
 
-async function loadCart() {
-  try { setCart(await cartFetch('')); } catch { /* ignore on startup */ }
-}
+async function loadCart() { if (!session) return; try { setCart(await cartFetch('')); } catch { /* ignore on startup */ } }
 
 async function addToCart(productId, quantity = 1) {
-  try {
-    setCart(await cartFetch('/items', 'POST', { productId, quantity }));
-    toast('Added to cart');
-  } catch (err) { toast(err.message, true); }
+  try { setCart(await cartFetch('/items', 'POST', { productId, quantity })); toast('Added to cart'); }
+  catch (err) { toastUnlessLogin(err); }
 }
-
 async function setQuantity(productId, quantity) {
   try { setCart(await cartFetch('/items/' + productId, 'PUT', { quantity })); }
-  catch (err) { toast(err.message, true); }
+  catch (err) { toastUnlessLogin(err); }
 }
-
 async function removeItem(productId) {
   try { setCart(await cartFetch('/items/' + productId, 'DELETE')); }
-  catch (err) { toast(err.message, true); }
+  catch (err) { toastUnlessLogin(err); }
 }
-
 async function clearCart() {
   try { setCart(await cartFetch('', 'DELETE')); }
-  catch (err) { toast(err.message, true); }
+  catch (err) { toastUnlessLogin(err); }
 }
 
 function renderCart() {
   const d = $('cart');
   if (cart.items.length === 0) {
-    d.innerHTML = `<h2>Your cart</h2><p class="empty">Your cart is empty.</p>
-      <div class="cart-actions"><button data-close>Continue shopping</button></div>`;
+    d.innerHTML = `<h2>Your cart</h2><p>Your cart is empty.</p>
+      <div class="actions"><button class="btn" data-close>Continue shopping</button></div>`;
     return;
   }
   d.innerHTML = `
@@ -207,20 +314,21 @@ function renderCart() {
           <button data-inc aria-label="Increase" ${i.quantity >= i.stockQuantity ? 'disabled' : ''}>+</button>
         </div>
         <div class="total">${money(i.lineTotal)}</div>
-        <button class="remove" data-remove aria-label="Remove">✕</button>
+        <button class="btn danger" data-remove aria-label="Remove">✕</button>
       </div>`).join('')}
-    <div class="cart-footer">
-      <span>Subtotal</span><span class="subtotal">${money(cart.subtotal)}</span>
-    </div>
+    <div class="cart-sub"><span>Subtotal</span><b>${money(cart.subtotal)}</b></div>
     ${cart.requiresLicence ? '<p class="notice">⚠ A valid firearms licence is required for firearms and ammunition in your cart.</p>' : ''}
-    <div class="cart-actions">
-      <button data-clear style="background:#6b2222;color:#fff">Empty cart</button>
-      <button data-close>Continue shopping</button>
-      <button disabled title="Coming in week 5">Checkout (soon)</button>
+    <div class="actions">
+      <button class="btn danger" data-clear>Empty cart</button>
+      <button class="btn plain" data-close>Continue shopping</button>
+      <button class="btn" disabled title="Coming in week 5">Checkout (soon)</button>
     </div>`;
 }
 
-$('cartBtn').addEventListener('click', () => { renderCart(); $('cart').showModal(); });
+$('cartBtn').addEventListener('click', () => {
+  if (!session) { openAuth('login', 'Please log in to use the cart.'); return; }
+  renderCart(); $('cart').showModal();
+});
 $('cart').addEventListener('click', e => {
   if (e.target === $('cart') || e.target.closest('[data-close]')) { $('cart').close(); return; }
   if (e.target.closest('[data-clear]')) { clearCart(); return; }
@@ -234,5 +342,6 @@ $('cart').addEventListener('click', e => {
   else if (e.target.closest('[data-remove]')) removeItem(pid);
 });
 
+saveSession(readSession());
 loadCart();
 loadFilters().then(loadProducts);
