@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gun Slop – Wishlist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/">GUN SLOP</a>
+    <div class="bar">
+      <span class="admin-title">WISHLIST</span>
+      <span class="sp"></span>
+      <a class="pill" href="/" title="Open the cart in the shop">Cart <span id="cartCount" class="count">0</span></a>
+      <a class="pill" href="/">Shop</a>
+    </div>
+  </header>
+
+  <main class="wish">
+    <div class="toolbar">
+      <span id="count"></span>
+    </div>
+    <div id="message" class="notice" hidden></div>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="wishlist.js"></script>
+</body>
+</html>

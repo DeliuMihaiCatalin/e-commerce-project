@@ -101,3 +101,32 @@ Every endpoint is `[Authorize(Roles = "Admin")]`: no token = 401, Customer = 403
   and the order number for sales. `StockService` writes the sale lines in the same transaction as the stock decrease.
 - The `StockMovements` table is created automatically at start (`CREATE TABLE IF NOT EXISTS` in `SeedData`), so an
   existing `gunslop.db` keeps its data and does NOT need to be deleted.
+
+## Brute-force protection (login / register)
+Two layers, both answer **429 Too Many Requests** with a `message` and a `Retry-After` header:
+1. **Per IP address** (`Program.cs`, ASP.NET rate limiter, policy `auth`): at most 10 requests per minute to
+   `/api/auth/login` and `/api/auth/register`. Change it with `Security:AuthRequestsPerMinute` (env `Security__AuthRequestsPerMinute`).
+2. **Per account** (`Services/LoginThrottle.cs`): 5 wrong passwords for the same e-mail within 15 minutes lock that e-mail
+   for 15 minutes; during the lock even the right password is refused. A successful login resets the counter. Unknown
+   e-mails are counted in the same way, so an attacker cannot learn which e-mails exist.
+- Limits: the counters are in memory (a server restart clears them), and someone can lock a known e-mail for 15 minutes by
+  typing wrong passwords on purpose (the usual trade-off of account lockout). Behind a reverse proxy the real client IP
+  must be forwarded (`UseForwardedHeaders`), otherwise all users share one IP.
+
+## Order history
+Logged-in customers open **Account -> My orders**: all their orders, newest first, each one expandable (items with the
+price paid at that time, total, status, shipping address). It uses `GET /api/orders`, which returns only the orders of the
+user in the token. Admins see the orders of all customers in the admin panel (Orders tab, filter by status).
+
+## Wishlist
+The heart on every product (shop grid and product detail) saves it to the wishlist of the logged-in user; a click on a
+filled heart removes it. The header shows a **Wishlist** button with the number of saved products and opens
+`/wishlist.html`: all saved products (newest first) with price, stock, **ADD** (to the cart) and **Remove**.
+| Endpoint | Purpose |
+|---|---|
+| GET /api/wishlist | the user's saved products (hidden products are left out) |
+| PUT /api/wishlist/{productId} | add (already saved = fine, 404 for an unknown or hidden product, max 200 products) |
+| DELETE /api/wishlist/{productId} | remove (not saved = fine) |
+- Needs the login token; the user id comes from the token, so nobody can see or change another user's list.
+- Table `WishlistItems` (unique per user + product, removed together with the user or the product). It is created
+  automatically at start in an existing `gunslop.db`, no need to delete the database.

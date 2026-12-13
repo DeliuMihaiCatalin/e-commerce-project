@@ -5,6 +5,7 @@ using GunSlop.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +35,27 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+// ---------- Brute-force protection ----------
+// Layer 1: at most 10 login / register requests per minute from one IP address (429 after that).
+// Layer 2: LoginThrottle locks one e-mail for 15 minutes after 5 wrong passwords (see Services/LoginThrottle.cs).
+var authPerMinute = builder.Configuration.GetValue("Security:AuthRequestsPerMinute", 10);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.OnRejected = async (ctx, ct) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry))
+            ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retry.TotalSeconds)).ToString();
+        await ctx.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Too many requests. Please wait a minute and try again." }, ct);
+    };
+});
+
 var app = builder.Build();
 
 // Create the SQLite database and seed the catalog on first run.
@@ -44,6 +66,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseDefaultFiles();   // serves wwwroot/index.html at "/"
 app.UseStaticFiles();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

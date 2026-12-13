@@ -21,8 +21,9 @@
         <button type="button" data-cat="Shotguns">Shotguns</button>
       </nav>
       <span class="sp"></span>
+      <a id="wishLink" class="pill" href="wishlist.html" title="Products you saved for later">Wishlist <span id="wishCount" class="count">0</span></a>
       <button id="cartBtn" type="button" class="pill">Cart <span id="cartCount">0</span></button>
-      <a id="adminLink" class="pill" href="admin.html" hidden>Admin</a>
+      <a id="adminLink" class="pill" href="admin.html" title="Dashboard, products, stock and orders" hidden>Admin panel</a>
       <button id="loginBtn" type="button" class="pill">Login</button>
     </div>
   </header>
@@ -65,6 +66,7 @@
   <dialog id="cart"></dialog>
   <dialog id="auth"></dialog>
   <dialog id="checkout"></dialog>
+  <dialog id="orders"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <footer>Fictional shop for a school project. Sandbox payments only. Buyers must hold a valid firearms licence.</footer>

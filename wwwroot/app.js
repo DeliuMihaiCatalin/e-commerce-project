@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const state = { page: 1, pageSize: 9, category: '' };   // category = name shown in the top menu
 const categoryIds = {};                                  // name -> id, filled from /api/products/filters
+const wishIds = new Set();                               // ids of the products on the logged-in user's wishlist
 
 const money = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n) + ' $';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -49,6 +50,9 @@ function render(data) {
     ? '<p class="empty">No products match your search.</p>'
     : data.items.map(p => `
       <article class="card" data-id="${p.id}">
+        <button type="button" class="heart ${wishIds.has(p.id) ? 'on' : ''}" data-wish="${p.id}"
+                aria-pressed="${wishIds.has(p.id)}" aria-label="Wishlist: ${esc(p.name)}"
+                title="${wishIds.has(p.id) ? 'Remove from wishlist' : 'Add to wishlist'}">${wishIds.has(p.id) ? '♥' : '♡'}</button>
         <div class="pic"><img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy"></div>
         <span class="brand">${esc(p.brand)}</span>
         <span class="name">${esc(p.name)}</span>
@@ -89,10 +93,12 @@ async function showDetail(id) {
     ${p.requiresLicence ? '<p class="notice">⚠ A valid firearms licence is required to buy this item.</p>' : ''}
     <div class="actions">
       <button id="closeDetail" class="btn plain">Close</button>
+      <button id="wishDetail" class="btn plain" data-wish="${p.id}" aria-pressed="${wishIds.has(p.id)}">${wishIds.has(p.id) ? '♥ On wishlist' : '♡ Wishlist'}</button>
       <button id="addDetail" class="btn" ${p.inStock ? '' : 'disabled'}>ADD</button>
     </div>`;
   $('closeDetail').onclick = () => d.close();
   $('addDetail').onclick = () => addToCart(p.id);
+  $('wishDetail').onclick = () => toggleWish(p.id);
   d.showModal();
 }
 
@@ -121,6 +127,8 @@ let searchTimer;
 $('q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 300); });
 
 $('grid').addEventListener('click', e => {
+  const heart = e.target.closest('[data-wish]');
+  if (heart) { toggleWish(Number(heart.dataset.wish)); return; }
   const addBtn = e.target.closest('[data-add]');
   if (addBtn) { addToCart(Number(addBtn.dataset.add)); return; }
   const card = e.target.closest('.card');
@@ -143,7 +151,8 @@ function readSession() {
 function saveSession(s) {
   session = s;
   try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
-  $('loginBtn').textContent = s ? s.user.fullName.split(' ')[0] : 'Login';
+  $('loginBtn').textContent = s ? 'Account' : 'Login';
+  $('loginBtn').title = s ? 'Signed in as ' + s.user.fullName + ' (profile and log out)' : 'Log in or register';
   $('adminLink').hidden = !(s && s.user.role === 'Admin');
 }
 
@@ -174,6 +183,7 @@ function renderAuth(mode, message = '') {
       <p><b>${esc(u.fullName)}</b><br>${esc(u.email)}<br><small>${esc(u.role)}${u.licenceNumber ? ' · licence ' + esc(u.licenceNumber) + (u.licenceCountry ? ' (' + esc(u.licenceCountry) + ')' : '') : ''}</small></p>
       <div class="actions">
         <button class="btn plain" data-close>Close</button>
+        <button class="btn" data-orders>My orders</button>
         <button class="btn danger" data-logout>Log out</button>
       </div>`;
     return;
@@ -211,6 +221,7 @@ $('auth').addEventListener('click', e => {
   if (e.target === $('auth') || e.target.closest('[data-close]')) { $('auth').close(); return; }
   const tab = e.target.closest('[data-mode]');
   if (tab && tab.tagName === 'BUTTON') { renderAuth(tab.dataset.mode); return; }
+  if (e.target.closest('[data-orders]')) { $('auth').close(); openOrders(); return; }
   if (e.target.closest('[data-logout]')) { logout(); $('auth').close(); toast('Logged out'); }
 });
 
@@ -229,12 +240,71 @@ $('auth').addEventListener('submit', async e => {
     $('auth').close();
     toast(reg ? 'Account created' : 'Welcome, ' + data.user.fullName.split(' ')[0]);
     loadCart();
+    loadWishlist();
   } catch (ex) { err.textContent = ex.message; }
 });
 
 function logout() {
   saveSession(null);
   setCart({ items: [], itemCount: 0, subtotal: 0, requiresLicence: false });
+  wishIds.clear();
+  syncWishlist();
+}
+
+// ================= WISHLIST =================
+// The heart on a product adds / removes it (PUT / DELETE /api/wishlist/{id}). The list itself is on wishlist.html.
+async function wishFetch(path = '', method = 'GET') {
+  const res = await fetch('/api/wishlist' + path, {
+    method, headers: { 'Authorization': 'Bearer ' + session.token }
+  });
+  if (res.status === 401) {                      // token expired or not valid any more
+    logout();
+    openAuth('login', 'Your session has expired. Please log in again.');
+    throw new Error('Please log in again.');
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(errorText(data, 'Something went wrong with the wishlist.'));
+  return data;
+}
+
+// redraw every heart and the counter in the header from wishIds
+function syncWishlist() {
+  $('wishCount').textContent = wishIds.size;
+  document.querySelectorAll('.heart[data-wish]').forEach(b => {
+    const on = wishIds.has(Number(b.dataset.wish));
+    b.classList.toggle('on', on);
+    b.textContent = on ? '♥' : '♡';
+    b.setAttribute('aria-pressed', on);
+    b.title = on ? 'Remove from wishlist' : 'Add to wishlist';
+  });
+  const dw = $('wishDetail');
+  if (dw) {
+    const on = wishIds.has(Number(dw.dataset.wish));
+    dw.textContent = on ? '♥ On wishlist' : '♡ Wishlist';
+    dw.setAttribute('aria-pressed', on);
+  }
+}
+
+async function loadWishlist() {
+  if (!session) return;
+  try {
+    const items = await wishFetch();
+    wishIds.clear();
+    items.forEach(i => wishIds.add(i.productId));
+    syncWishlist();
+  } catch { /* ignore on startup */ }
+}
+
+async function toggleWish(productId) {
+  if (!session) { openAuth('login', 'Please log in to use your wishlist.'); return; }
+  const adding = !wishIds.has(productId);
+  try {
+    await wishFetch('/' + productId, adding ? 'PUT' : 'DELETE');
+    adding ? wishIds.add(productId) : wishIds.delete(productId);
+    syncWishlist();
+    toast(adding ? 'Added to wishlist' : 'Removed from wishlist');
+  } catch (err) { toastUnlessLogin(err); }
 }
 
 
@@ -455,6 +525,58 @@ $('checkout').addEventListener('submit', async e => {
   }
 });
 
+// ================= ORDER HISTORY =================
+// GET /api/orders returns only the logged-in user's orders, newest first (the user id comes from the token).
+const orderDate = s => new Date(/Z|[+-]\d\d:\d\d$/.test(s) ? s : s + 'Z')   // the server sends UTC without "Z"
+  .toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+
+const STATUS_HELP = {
+  Pending: 'Not paid yet. Add the items to your cart and check out again to pay.',
+  Paid: 'Paid. We are preparing your order.',
+  Shipped: 'Shipped.',
+  Cancelled: 'Cancelled.'
+};
+
+async function openOrders() {
+  if (!session) { openAuth('login', 'Please log in to see your orders.'); return; }
+  const d = $('orders');
+  d.innerHTML = '<h2>My orders</h2><p>Loading...</p>';
+  d.showModal();
+  try {
+    const orders = await orderFetch('/orders');
+    const paid = orders.filter(o => o.status === 'Paid' || o.status === 'Shipped');
+    const spent = paid.reduce((sum, o) => sum + o.total, 0);
+    d.innerHTML = `
+      <h2>My orders</h2>
+      ${orders.length === 0 ? '<p>You have no orders yet.</p>' : `
+        <p>${orders.length} order${orders.length === 1 ? '' : 's'} · ${money(spent)} paid in total</p>
+        <div class="order-list">
+          ${orders.map(o => `
+            <details class="order">
+              <summary>
+                <b>#${o.id}</b> <span>${orderDate(o.createdAt)}</span>
+                <span class="chip st-${esc(o.status)}">${esc(o.status)}</span>
+                <b class="sum-total">${money(o.total)}</b>
+              </summary>
+              <div class="summary">
+                ${o.items.map(i => `<div><span>${i.quantity} × ${esc(i.name)} <small>(${money(i.unitPrice)} each)</small></span><span>${money(i.lineTotal)}</span></div>`).join('')}
+                <div class="cart-sub"><span>Total</span><b>${money(o.total)}</b></div>
+              </div>
+              <p><small>${esc(STATUS_HELP[o.status] || '')}</small></p>
+              <p>Ship to: ${esc(o.shippingName)}, ${esc(o.shippingAddress)}, ${esc(o.shippingCity)}, ${esc(o.shippingCountry)}</p>
+            </details>`).join('')}
+        </div>`}
+      <div class="actions"><button class="btn" data-close>Close</button></div>`;
+  } catch (ex) {
+    if (!ex.message.startsWith('Please log in')) d.innerHTML = `<h2>My orders</h2><p class="auth-error">${esc(ex.message)}</p><div class="actions"><button class="btn" data-close>Close</button></div>`;
+  }
+}
+
+$('orders').addEventListener('click', e => {
+  if (e.target === $('orders') || e.target.closest('[data-close]')) $('orders').close();
+});
+
 saveSession(readSession());
 loadCart();
+loadWishlist();
 loadFilters().then(loadProducts);
