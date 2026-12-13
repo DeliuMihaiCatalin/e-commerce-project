@@ -145,8 +145,10 @@ C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\refint\GunSlop.dll
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\GunSlop.pdb
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\GunSlop.genruntimeconfig.cache
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\ref\GunSlop.dll
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\ol17hejiei-{0}-gmk3arpcv4-gmk3arpcv4.gz
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\9pj1c7zi8p-{0}-guo7er75kn-guo7er75kn.gz
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\98oj9jpj4m-{0}-w0eh2ikr15-w0eh2ikr15.gz
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\5hnd7l7us2-{0}-kt8gpjmh3w-kt8gpjmh3w.gz
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\3fsmo0ud9l-{0}-79zouilsst-79zouilsst.gz
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\3fsmo0ud9l-{0}-koak2mktyo-koak2mktyo.gz
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\9pj1c7zi8p-{0}-26c6fqa3zs-26c6fqa3zs.gz
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\ol17hejiei-{0}-65br911fui-65br911fui.gz
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\qsfwoimkxx-{0}-ywk3nrnoww-ywk3nrnoww.gz
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\obj\Debug\net10.0\compressed\mjguabyvj3-{0}-ikxnpgavqk-ikxnpgavqk.gz

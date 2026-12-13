@@ -4,6 +4,7 @@ using GunSlop.Models;
 using GunSlop.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace GunSlop.Controllers;
@@ -19,14 +20,17 @@ public class AuthController : ControllerBase
 
     private readonly AppDbContext _db;
     private readonly TokenService _tokens;
+    private readonly LoginThrottle _throttle;
 
-    public AuthController(AppDbContext db, TokenService tokens)
+    public AuthController(AppDbContext db, TokenService tokens, LoginThrottle throttle)
     {
         _db = db;
         _tokens = tokens;
+        _throttle = throttle;
     }
 
     // POST /api/auth/register   -> always creates a Customer (an Admin can never be created here)
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterRequest req)
     {
@@ -52,16 +56,33 @@ public class AuthController : ControllerBase
     }
 
     // POST /api/auth/login
+    [EnableRateLimiting("auth")]   // per IP address, see Program.cs
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest req)
     {
         var email = req.Email.Trim().ToLowerInvariant();
+
+        // Locked e-mail (too many wrong passwords): refuse before any password is checked.
+        if (_throttle.IsLocked(email, out var wait))
+        {
+            var minutes = (int)Math.Ceiling(wait.TotalMinutes);
+            Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString();
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = $"Too many failed login attempts. Please try again in {minutes} minute{(minutes == 1 ? "" : "s")}."
+            });
+        }
+
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
 
         var ok = PasswordHasher.Verify(req.Password, user?.PasswordHash ?? DummyHash);
         if (user is null || !ok)
+        {
+            _throttle.RegisterFailure(email);      // unknown e-mails are counted too
             return Unauthorized(new { message = "Invalid e-mail or password." });
+        }
 
+        _throttle.Reset(email);
         return Ok(ToResponse(user));
     }
 

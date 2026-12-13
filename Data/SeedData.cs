@@ -31,7 +31,17 @@ public static class SeedData
                 CreatedAt TEXT NOT NULL DEFAULT (datetime('now')),
                 CONSTRAINT FK_StockMovements_Products_ProductId FOREIGN KEY (ProductId) REFERENCES Products (Id) ON DELETE CASCADE
             );
-            CREATE INDEX IF NOT EXISTS IX_StockMovements_Product ON StockMovements (ProductId);");
+            CREATE INDEX IF NOT EXISTS IX_StockMovements_Product ON StockMovements (ProductId);
+
+            CREATE TABLE IF NOT EXISTS WishlistItems (
+                Id INTEGER NOT NULL CONSTRAINT PK_WishlistItems PRIMARY KEY AUTOINCREMENT,
+                UserId INTEGER NOT NULL,
+                ProductId INTEGER NOT NULL,
+                AddedAt TEXT NOT NULL DEFAULT (datetime('now')),
+                CONSTRAINT FK_WishlistItems_Users_UserId FOREIGN KEY (UserId) REFERENCES Users (Id) ON DELETE CASCADE,
+                CONSTRAINT FK_WishlistItems_Products_ProductId FOREIGN KEY (ProductId) REFERENCES Products (Id) ON DELETE CASCADE
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS IX_WishlistItems_User_Product ON WishlistItems (UserId, ProductId);");
 
         // A database made before accounts existed still has placeholder hashes: give the demo users real ones.
         foreach (var u in db.Users.Where(w => w.PasswordHash == "REPLACE_WITH_HASH").ToList())

@@ -65,6 +65,16 @@ namespace GunSlop.Models
         public DateTime AddedAt { get; set; } = DateTime.UtcNow;
     }
 
+    /// <summary>A product a user saved for later (one row per user and product).</summary>
+    public class WishlistItem
+    {
+        public int Id { get; set; }
+        public int UserId { get; set; }
+        public int ProductId { get; set; }
+        public Product Product { get; set; } = null!;
+        public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+    }
+
     public enum OrderStatus { Pending, Paid, Shipped, Cancelled }
 
     public class Order
@@ -159,6 +169,7 @@ namespace GunSlop.Data
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<Review> Reviews => Set<Review>();
         public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+        public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
 
         protected override void OnModelCreating(ModelBuilder b)
         {
@@ -214,6 +225,17 @@ namespace GunSlop.Data
                  .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => new { x.UserId, x.ProductId }).IsUnique();
                 e.ToTable(t => t.HasCheckConstraint("CK_CartItems_Quantity", "Quantity > 0"));
+            });
+
+            // ---------- WishlistItems ----------
+            // An older gunslop.db gets this table from SeedData.Initialize (CREATE TABLE IF NOT EXISTS), keep both in sync.
+            b.Entity<WishlistItem>(e =>
+            {
+                e.Property(x => x.AddedAt).HasDefaultValueSql("datetime('now')");
+                e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+                // when an admin deletes a product it simply disappears from the wishlists
+                e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(x => new { x.UserId, x.ProductId }).IsUnique().HasDatabaseName("IX_WishlistItems_User_Product");
             });
 
             // ---------- Orders ----------

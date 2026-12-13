@@ -3,8 +3,12 @@ wwwroot\admin.js
 wwwroot\app.js
 wwwroot\index.html
 wwwroot\style.css
+wwwroot\wishlist.html
+wwwroot\wishlist.js
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\admin.html
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\admin.js
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\app.js
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\index.html
 C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\style.css
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\wishlist.html
+C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\wishlist.js
