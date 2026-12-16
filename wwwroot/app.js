@@ -89,17 +89,39 @@ async function showDetail(id) {
        ${p.caliber ? `<span class="chip">${esc(p.caliber)}</span>` : ''}
        <span class="chip ${p.inStock ? '' : 'out'}">${p.inStock ? p.stockQuantity + ' in stock' : 'out of stock'}</span></p>
     <p>${esc(p.description)}</p>
-    <p style="font-size:1.5rem;margin:.4rem 0">${money(p.price)}</p>
+    <p class="detail-price">${money(p.price)}</p>
     ${p.requiresLicence ? '<p class="notice">⚠ A valid firearms licence is required to buy this item.</p>' : ''}
     <div class="actions">
       <button id="closeDetail" class="btn plain">Close</button>
       <button id="wishDetail" class="btn plain" data-wish="${p.id}" aria-pressed="${wishIds.has(p.id)}">${wishIds.has(p.id) ? '♥ On wishlist' : '♡ Wishlist'}</button>
       <button id="addDetail" class="btn" ${p.inStock ? '' : 'disabled'}>ADD</button>
-    </div>`;
+    </div>
+    <div id="recs"></div>`;
+  d.dataset.pid = p.id;
   $('closeDetail').onclick = () => d.close();
   $('addDetail').onclick = () => addToCart(p.id);
   $('wishDetail').onclick = () => toggleWish(p.id);
-  d.showModal();
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+  loadRecommendations(p.id);
+}
+
+// ---- recommendations (B2): similar products + frequently bought together ----
+async function loadRecommendations(id) {
+  try {
+    const res = await fetch(`/api/products/${id}/recommendations`);
+    if (!res.ok || $('detail').dataset.pid !== String(id)) return;   // closed or another product opened meanwhile
+    const r = await res.json();
+    const block = (title, items) => items.length === 0 ? '' : `
+      <h3 class="rec-title">${title}</h3>
+      <div class="recs">${items.map(x => `
+        <button type="button" class="rec" data-rec="${x.id}">
+          <img src="${esc(x.imageUrl)}" alt="" loading="lazy">
+          <span class="rec-name">${esc(x.name)}</span>
+          <span class="rec-price">${money(x.price)}${x.inStock ? '' : ' · out'}</span>
+        </button>`).join('')}</div>`;
+    $('recs').innerHTML = block('Frequently bought together', r.boughtTogether) + block('Similar products', r.similar);
+  } catch { /* recommendations are optional, the product page works without them */ }
 }
 
 // ---- events ----
@@ -134,7 +156,11 @@ $('grid').addEventListener('click', e => {
   const card = e.target.closest('.card');
   if (card) showDetail(card.dataset.id);
 });
-$('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
+$('detail').addEventListener('click', e => {
+  const rec = e.target.closest('[data-rec]');
+  if (rec) { showDetail(Number(rec.dataset.rec)); return; }
+  if (e.target === $('detail')) $('detail').close();
+});
 
 // ================= ACCOUNT (login, register, logout) =================
 const SESSION_KEY = 'gunslop.session';

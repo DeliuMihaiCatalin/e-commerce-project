@@ -113,6 +113,64 @@ public class ProductsController : ControllerBase
         return product is null ? NotFound() : Ok(ToDto(product));
     }
 
+    // GET /api/products/5/recommendations   (B2)
+    // Similar:         same category / caliber / brand and a close price (scored, best first).
+    // BoughtTogether:  products found in the same PAID or SHIPPED orders as this product, most orders first.
+    [HttpGet("{id:int}/recommendations")]
+    public async Task<ActionResult<RecommendationsDto>> GetRecommendations(int id)
+    {
+        var product = await _db.Products.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id && p.IsActive);
+        if (product is null) return NotFound();
+
+        // ---- similar products ----
+        var candidates = await _db.Products.AsNoTracking()
+            .Include(p => p.Category)
+            .Where(p => p.IsActive && p.Id != id &&
+                        (p.CategoryId == product.CategoryId ||
+                         (product.Caliber != null && p.Caliber == product.Caliber) ||
+                         (product.Brand != null && p.Brand == product.Brand)))
+            .ToListAsync();
+
+        var similar = candidates
+            .Select(p => new
+            {
+                Product = p,
+                Score = (p.CategoryId == product.CategoryId ? 3 : 0)
+                      + (product.Caliber != null && p.Caliber == product.Caliber ? 3 : 0)
+                      + (product.Brand != null && p.Brand == product.Brand ? 1 : 0)
+                      + (Math.Abs(p.PriceCents - product.PriceCents) <= product.PriceCents / 2 ? 1 : 0)
+            })
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.Product.StockQuantity > 0)                       // in stock first
+            .ThenBy(x => Math.Abs(x.Product.PriceCents - product.PriceCents))
+            .ThenBy(x => x.Product.Id)
+            .Take(4)
+            .Select(x => ToDto(x.Product))
+            .ToList();
+
+        // ---- frequently bought together ----
+        var orderIds = _db.OrderItems
+            .Where(i => i.ProductId == id &&
+                        (i.Order.Status == OrderStatus.Paid || i.Order.Status == OrderStatus.Shipped))
+            .Select(i => i.OrderId);
+
+        var together = await _db.OrderItems
+            .Where(i => orderIds.Contains(i.OrderId) && i.ProductId != id && i.Product.IsActive)
+            .GroupBy(i => i.ProductId)
+            .Select(g => new { ProductId = g.Key, Orders = g.Count() })
+            .OrderByDescending(x => x.Orders).ThenBy(x => x.ProductId)
+            .Take(4)
+            .ToListAsync();
+
+        var ids = together.Select(t => t.ProductId).ToList();
+        var byId = await _db.Products.AsNoTracking().Include(p => p.Category)
+            .Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
+        var boughtTogether = ids.Where(byId.ContainsKey).Select(i => ToDto(byId[i])).ToList();
+
+        return Ok(new RecommendationsDto(similar, boughtTogether));
+    }
+
     // GET /api/products/filters
     [HttpGet("filters")]
     public async Task<ActionResult<FilterOptions>> GetFilters()

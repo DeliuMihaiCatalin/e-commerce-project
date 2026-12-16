@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using GunSlop.Data;
+using GunSlop.Security;
 using GunSlop.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,20 @@ using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Hardening ----------
+// JSON requests are small: refuse bodies above 100 KB, and do not announce the server software.
+builder.WebHost.ConfigureKestrel(o =>
+{
+    o.Limits.MaxRequestBodySize = 100 * 1024;
+    o.AddServerHeader = false;
+});
+
+// Outside development the token signing key MUST come from configuration (environment variable Jwt__Key, 32+ characters).
+// In development a random key is made at every start, so nothing secret is ever stored in the repository.
+if (!builder.Environment.IsDevelopment() &&
+    (builder.Configuration["Jwt:Key"] is not { Length: >= 32 }))
+    throw new InvalidOperationException("Set the environment variable Jwt__Key (at least 32 characters) before running outside Development.");
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=gunslop.db"));
@@ -63,6 +78,27 @@ using (var scope = app.Services.CreateScope())
 {
     SeedData.Initialize(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 }
+
+// ---------- HTTPS, errors, headers ----------
+// Outside development (or with Security:ForceHttps=true, see the "GunSlop (https)" launch profile):
+// HSTS tells browsers to use only https for this site, and plain http requests are redirected to https.
+if (!app.Environment.IsDevelopment() || app.Configuration.GetValue("Security:ForceHttps", false))
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+// In production an unexpected error gives a short message, never a stack trace (the details go to the log).
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(errorApp => errorApp.Run(async ctx =>
+    {
+        ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await ctx.Response.WriteAsJsonAsync(new { message = "Something went wrong. Please try again." });
+    }));
+}
+
+app.UseSecurityHeaders();
 
 app.UseDefaultFiles();   // serves wwwroot/index.html at "/"
 app.UseStaticFiles();

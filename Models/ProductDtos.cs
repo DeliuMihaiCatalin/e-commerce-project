@@ -44,3 +44,6 @@ public record FilterOptions(
     IReadOnlyList<CategoryDto> Categories,
     IReadOnlyList<string> Brands,
     IReadOnlyList<string> Calibers);
+
+/// <summary>Recommendations for one product (B2): computed from the catalog and from paid orders.</summary>
+public record RecommendationsDto(IReadOnlyList<ProductDto> Similar, IReadOnlyList<ProductDto> BoughtTogether);

@@ -130,3 +130,26 @@ filled heart removes it. The header shows a **Wishlist** button with the number 
 - Needs the login token; the user id comes from the token, so nobody can see or change another user's list.
 - Table `WishlistItems` (unique per user + product, removed together with the user or the product). It is created
   automatically at start in an existing `gunslop.db`, no need to delete the database.
+
+## Recommendations (bonus B2)
+`GET /api/products/{id}/recommendations` (public) returns `{ similar: [...], boughtTogether: [...] }`, at most 4 each.
+- **Similar products:** active products scored by same category (+3), same caliber (+3), same brand (+1) and a price within
+  50% (+1); ties go to in-stock products, then the closest price.
+- **Frequently bought together:** the products that appear most often in the same **Paid or Shipped** orders as this
+  product. A new database has no paid orders yet, so this list stays empty (and is hidden) until customers have bought.
+- Shown in the product detail dialog; clicking a recommendation opens that product. Nothing is stored: it is computed from
+  `Products` and `OrderItems` on every request.
+
+## Responsive design (A11)
+Tested at 360 px (phone), 768 px (tablet) and 1280 px (laptop) on every page (shop, wishlist, admin) and every dialog
+(product, cart, login/register, checkout, orders, admin forms). Nothing scrolls sideways at any of these widths.
+- up to 900 px: compact header (search on its own row, category buttons in one swipeable row), filters in two columns;
+- up to 600 px: two product cards per row, bigger touch targets, one-column forms, admin tables scroll inside the page;
+- dialogs are never taller than the screen and scroll inside themselves.
+All of it is in the last two blocks of `wwwroot/style.css`; no HTML or JavaScript changed.
+
+## Security basics (week 10, A10)
+See `SECURITY.md` for the OWASP Top 10 checklist. In short: HTTPS redirect and HSTS outside development (launch profile
+"GunSlop (https)" to try it locally), security headers with a strict Content-Security-Policy, no-store API answers, request
+size limit, no stack traces in production, login rate limit and lockout, security events in the log, and the token signing key
+only from the environment variable `Jwt__Key` (required outside Development).
