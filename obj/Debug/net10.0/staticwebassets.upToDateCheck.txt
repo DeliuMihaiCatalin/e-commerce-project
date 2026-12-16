@@ -5,10 +5,10 @@ wwwroot\index.html
 wwwroot\style.css
 wwwroot\wishlist.html
 wwwroot\wishlist.js
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\admin.html
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\admin.js
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\app.js
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\index.html
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\style.css
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\wishlist.html
-C:\Users\mihai\OneDrive\Desktop\GunSlop5\wwwroot\wishlist.js
+E:\Facultate\EC\GunSlop7\wwwroot\admin.html
+E:\Facultate\EC\GunSlop7\wwwroot\admin.js
+E:\Facultate\EC\GunSlop7\wwwroot\app.js
+E:\Facultate\EC\GunSlop7\wwwroot\index.html
+E:\Facultate\EC\GunSlop7\wwwroot\style.css
+E:\Facultate\EC\GunSlop7\wwwroot\wishlist.html
+E:\Facultate\EC\GunSlop7\wwwroot\wishlist.js
