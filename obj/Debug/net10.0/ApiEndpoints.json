@@ -711,6 +711,32 @@
   },
   {
     "ContainingType": "GunSlop.Controllers.ProductsController",
+    "Method": "GetRecommendations",
+    "RelativePath": "api/Products/{id}/recommendations",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": [
+      {
+        "Type": "GunSlop.Models.RecommendationsDto",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "GunSlop.Controllers.ProductsController",
     "Method": "GetFilters",
     "RelativePath": "api/Products/filters",
     "HttpMethod": "GET",
