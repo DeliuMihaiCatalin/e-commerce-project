@@ -206,7 +206,7 @@ function openProductForm(p) {
       <label class="check"><input type="checkbox" name="isActive" ${p.isActive ? 'checked' : ''}> Visible in the shop</label>
       <p id="pformError" class="auth-error" role="alert"></p>
       <div class="actions">
-        ${isNew ? '' : '<button type="button" class="btn danger" data-delete style="margin-right:auto">Delete</button>'}
+        ${isNew ? '' : '<button type="button" class="btn danger push-left" data-delete>Delete</button>'}
         <button type="button" class="btn plain" data-close>Cancel</button>
         <button type="submit" class="btn">Save</button>
       </div>

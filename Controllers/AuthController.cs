@@ -21,12 +21,14 @@ public class AuthController : ControllerBase
     private readonly AppDbContext _db;
     private readonly TokenService _tokens;
     private readonly LoginThrottle _throttle;
+    private readonly ILogger<AuthController> _log;
 
-    public AuthController(AppDbContext db, TokenService tokens, LoginThrottle throttle)
+    public AuthController(AppDbContext db, TokenService tokens, LoginThrottle throttle, ILogger<AuthController> log)
     {
         _db = db;
         _tokens = tokens;
         _throttle = throttle;
+        _log = log;
     }
 
     // POST /api/auth/register   -> always creates a Customer (an Admin can never be created here)
@@ -66,6 +68,7 @@ public class AuthController : ControllerBase
         if (_throttle.IsLocked(email, out var wait))
         {
             var minutes = (int)Math.Ceiling(wait.TotalMinutes);
+            _log.LogWarning("Security: login refused, account locked: {Email} from {Ip}", email, HttpContext.Connection.RemoteIpAddress);
             Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString();
             return StatusCode(StatusCodes.Status429TooManyRequests, new
             {
@@ -79,10 +82,13 @@ public class AuthController : ControllerBase
         if (user is null || !ok)
         {
             _throttle.RegisterFailure(email);      // unknown e-mails are counted too
+            _log.LogWarning("Security: failed login for {Email} from {Ip}", email, HttpContext.Connection.RemoteIpAddress);
             return Unauthorized(new { message = "Invalid e-mail or password." });
         }
 
         _throttle.Reset(email);
+        if (user.Role == UserRole.Admin)
+            _log.LogInformation("Security: admin login {Email} from {Ip}", email, HttpContext.Connection.RemoteIpAddress);
         return Ok(ToResponse(user));
     }
 

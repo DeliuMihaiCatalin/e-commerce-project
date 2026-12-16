@@ -199,3 +199,74 @@ tr.is-hidden td { color: #888; }
   .line { grid-template-columns: 56px 1fr auto; }
   .line .total { grid-column: 2; text-align: left; }
 }
+
+/* ---------- recommendations (B2) ---------- */
+#detail { max-height: 90vh; overflow-y: auto; }
+.rec-title { font-family: var(--brush); font-weight: 400; font-size: 1.1rem; margin: 18px 0 8px; }
+.recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.rec { background: var(--lime); border: 0; padding: 8px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font: inherit; color: inherit; }
+.rec:hover { outline: 3px solid var(--ink); outline-offset: -3px; }
+.rec img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #fff; }
+.rec-name { font-weight: 700; font-size: .85rem; line-height: 1.15; }
+.rec-price { font-size: .85rem; }
+
+/* ======================================================================
+   Responsive design (A11): tested at 360 px (phone), 768 px (tablet), 1280 px (laptop)
+   ====================================================================== */
+
+/* every dialog scrolls inside itself when it is taller than the screen (checkout, forms) */
+dialog { max-height: calc(100vh - 24px); overflow-y: auto; }
+/* the empty toast must not peek out at the bottom edge */
+.toast { visibility: hidden; }
+.toast.show { visibility: visible; }
+/* touch targets of about 40 px on touch screens */
+@media (pointer: coarse) {
+  .qty button { width: 38px; height: 38px; }
+  .add, .btn, .pager button { min-height: 40px; }
+}
+
+/* ---- tablet and phone (up to 900 px): compact header ---- */
+@media (max-width: 900px) {
+  .top { min-height: 0; }
+  .logo { font-size: 1.7rem; padding: 6px 0; }
+  .bar { padding: 10px 12px; gap: 8px; }
+  .bar input[type=search] { width: 100%; flex: 1 1 100%; }
+  .nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; }   /* one row, swipe sideways */
+  .nav button { flex: none; min-width: 0; padding: 10px 12px; font-size: .95rem; }
+  .pill { padding: 8px 14px; font-size: 1rem; }
+  .sp { display: none; }
+  .admin-title { font-size: 1.1rem; }
+  /* filters in two columns: much less scrolling before the products */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; padding-bottom: 12px; }
+  .filters h2 { grid-column: 1 / -1; }
+  .filters fieldset { margin-bottom: 6px; }
+  main.wish { padding: 20px 12px; }
+}
+
+/* ---- phone (up to 600 px) ---- */
+@media (max-width: 600px) {
+  main { padding: 16px 12px; gap: 16px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card { padding: 10px 10px 12px; min-height: 0; }
+  .pic { height: 80px; margin-bottom: 8px; }
+  .brand, .name { font-size: .9rem; overflow-wrap: anywhere; }
+  .price { font-size: 1.1rem; }
+  .buy { flex-wrap: wrap; gap: 6px; }
+  .add { padding: 8px 10px; }
+  .toolbar { gap: 10px; }
+  dialog { width: 96%; padding: 14px; }
+  .heart { font-size: 1.8rem; padding: 6px 8px; top: 2px; right: 2px; }
+  #checkout .two, #pdlg .two, #sdlg .two { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile { padding: 10px 12px; }
+  .tile b { font-size: 1.4rem; }
+  .admin-bar { gap: 10px; }
+  .admin-bar input[type=search] { width: 100%; }
+  /* admin tables stay readable: they scroll sideways inside the page, the page itself never does */
+  .admin-table { display: block; overflow-x: auto; max-width: 100%; }
+  .recs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- replaces inline style attributes (the Content-Security-Policy forbids them) ---------- */
+.detail-price { font-size: 1.5rem; margin: .4rem 0; }
+.push-left { margin-right: auto; }

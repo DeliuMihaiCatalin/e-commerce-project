@@ -4,7 +4,18 @@
       "commandName": "Project",
       "launchBrowser": true,
       "applicationUrl": "http://localhost:5190",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "GunSlop (https)": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:7190;http://localhost:5190",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Security__ForceHttps": "true"
+      }
     }
   }
 }
